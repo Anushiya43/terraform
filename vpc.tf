@@ -76,6 +76,18 @@ resource "aws_subnet" "private-sub-ap-south-1b" {
   }
 }
 
+resource "aws_subnet" "private-sub-ap-south-1c" {
+  vpc_id     = aws_vpc.webserver-vpc.id
+  cidr_block = "10.0.4.0/24"
+  availability_zone = "ap-south-1c"
+
+  tags = {
+    Name = "private-sub-ap-south-1c"
+    dep = "dev"
+    owner = "anushiya"
+  }
+}
+
 # create internet gateway
 resource "aws_internet_gateway" "igw" {
   vpc_id = aws_vpc.webserver-vpc.id
@@ -157,4 +169,70 @@ resource "aws_route_table_association" "private2" {
   subnet_id      = aws_subnet.private-sub-ap-south-1b.id
   route_table_id = aws_route_table.private-route-table.id
 }
+
+#route table for database subnet
+resource "aws_route_table" "private-route-table-for-db" {
+  vpc_id = aws_vpc.webserver-vpc.id
+
+  tags = {
+    Name = "private-route-table-for-db"
+    dep = "dev"
+    owner = "anushiya"
+  }
+}
+# route table association for database subnet
+resource "aws_route_table_association" "private-db" {
+  subnet_id      = aws_subnet.private-sub-ap-south-1c.id
+  route_table_id = aws_route_table.private-route-table-for-db.id
+}
+
+#security group
+# security group for ec2 instance
+resource "aws_security_group" "allow_all" {
+  name        = "allow_tls"
+  description = "Allow TLS inbound traffic and all outbound traffic"
+  vpc_id      = aws_vpc.webserver-vpc.id
+
+  ingress{
+    from_port        = 22
+    to_port          = 22
+    protocol         = "tcp"
+    cidr_blocks      = ["0.0.0.0/0"]
+  }
+  ingress{
+    from_port        = 443
+    to_port          = 443
+    protocol         = "tcp"
+    cidr_blocks      = ["0.0.0.0/0"]
+  }
+  ingress{
+    from_port        = 80
+    to_port          = 80
+    protocol         = "tcp"
+    cidr_blocks      = ["0.0.0.0/0"]
+  }  
+
+  tags = {
+    Name = "allow_all"
+  }
+} 
+
+#security group for aurora postgres
+resource "aws_security_group" "allow_for_postgres" {
+  name        = "allow_postgres"
+  description = "Allow traffic postgres"
+  vpc_id      = aws_vpc.webserver-vpc.id
+
+  ingress{
+    from_port        = 5432
+    to_port          = 5432
+    protocol         = "tcp"
+    cidr_blocks      = ["0.0.0.0/0"]
+  }  
+
+  tags = {
+    Name = "allow_for-postgres"
+  }
+} 
+
 
